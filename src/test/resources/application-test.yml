@@ -40,7 +40,7 @@ cloudflare:
 
 org:
   jobrunr:
-    background-job-processor:
+    background-job-server:
       enabled: false
     dashboard:
       enabled: false

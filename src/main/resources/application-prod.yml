@@ -18,7 +18,7 @@ spring:
 
 org:
   jobrunr:
-    background-job-processor:
+    background-job-server:
       enabled: true
     dashboard:
       enabled: false  # Disable dashboard in prod or secure it
@@ -43,3 +43,13 @@ jwt:
 
 cors:
   allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
+salesforce:
+  enabled: ${SALESFORCE_ENABLED:false}
+  login-url: ${SALESFORCE_LOGIN_URL:https://login.salesforce.com}
+  client-id: ${SALESFORCE_CLIENT_ID:}
+  client-secret: ${SALESFORCE_CLIENT_SECRET:}
+  api-version: ${SALESFORCE_API_VERSION:v62.0}
+  external-id-field: ${SALESFORCE_EXTERNAL_ID_FIELD:RoomConnect_User_ID__c}
+  lead-source: ${SALESFORCE_LEAD_SOURCE:Web}
+  lead-status: ${SALESFORCE_LEAD_STATUS:New}

@@ -10,6 +10,7 @@ import com.roomconnect.shared.exception.ForbiddenException;
 import com.roomconnect.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ public class SiteVisitService {
     private final SiteVisitRepository siteVisitRepository;
     private final ListingRepository listingRepository;
     private final NotificationService notificationService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional
     public SiteVisit createVisit(UUID visitorId, UUID listingId, OffsetDateTime requestedTime, String notes) {
@@ -42,6 +44,8 @@ public class SiteVisitService {
 
         SiteVisit saved = siteVisitRepository.save(visit);
         log.info("Site visit requested for listing {} by visitor {}", listingId, visitorId);
+
+        applicationEventPublisher.publishEvent(new SiteVisitCreatedEvent(saved.getId()));
 
         // Notify owner
         notificationService.sendSms(

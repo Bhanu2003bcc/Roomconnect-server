@@ -684,3 +684,23 @@ To start the application in development profile:
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 Once run, services listen at `http://localhost:8080` (endpoints root `/api`). The JobRunR background dash will be accessible at `http://localhost:8000`.
+
+---
+
+## ☁️ Salesforce CRM Integration (Optional)
+
+Rent2Live supports asynchronous Salesforce Lead synchronization whenever a visitor requests a property viewing (`POST /api/tours`). Synchronization runs in a JobRunr background job after the PostgreSQL transaction commits, using OAuth 2.0 Client Credentials Flow and idempotent External ID upserts (`RoomConnect_User_ID__c`). Salesforce downtime never affects tour booking.
+
+### Environment Variables (Disabled by Default)
+```bash
+export SALESFORCE_ENABLED=false
+export SALESFORCE_LOGIN_URL=https://login.salesforce.com
+export SALESFORCE_CLIENT_ID=<your-external-client-app-consumer-key>
+export SALESFORCE_CLIENT_SECRET=<your-external-client-app-consumer-secret>
+export SALESFORCE_API_VERSION=v62.0
+export SALESFORCE_EXTERNAL_ID_FIELD=RoomConnect_User_ID__c
+export SALESFORCE_LEAD_SOURCE=Web
+export SALESFORCE_LEAD_STATUS=New
+```
+
+For complete Salesforce setup instructions (External Client App, `RoomConnect_User_ID__c` custom field, permissions, field mapping, and troubleshooting), see [docs/salesforce-integration.md](docs/salesforce-integration.md).

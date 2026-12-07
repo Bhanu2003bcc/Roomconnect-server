@@ -11,12 +11,24 @@ import org.springframework.web.client.RestClient;
 public class RestClientConfig {
     @Bean
     public RestClient restClient() {
+        return buildRestClient(Duration.ofSeconds(5), Duration.ofSeconds(10));
+    }
+
+    @Bean(name = "salesforceRestClient")
+    public RestClient salesforceRestClient(SalesforceProperties salesforceProperties) {
+        return buildRestClient(
+                salesforceProperties.getConnectTimeout(),
+                salesforceProperties.getReadTimeout()
+        );
+    }
+
+    private RestClient buildRestClient(Duration connectTimeout, Duration readTimeout) {
         var httpClient = java.net.http.HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
+                .connectTimeout(connectTimeout)
                 .build();
 
         var requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(Duration.ofSeconds(10));
+        requestFactory.setReadTimeout(readTimeout);
 
         return RestClient.builder()
                 .requestFactory(requestFactory)

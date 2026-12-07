@@ -55,6 +55,24 @@ services:
       - key: R2_BUCKET_NAME
         sync: false
 
+      # ── Salesforce CRM Integration (disabled by default) ───────────────────
+      - key: SALESFORCE_ENABLED
+        value: "false"
+      - key: SALESFORCE_LOGIN_URL
+        value: https://login.salesforce.com
+      - key: SALESFORCE_CLIENT_ID
+        sync: false
+      - key: SALESFORCE_CLIENT_SECRET
+        sync: false
+      - key: SALESFORCE_API_VERSION
+        value: v62.0
+      - key: SALESFORCE_EXTERNAL_ID_FIELD
+        value: RoomConnect_User_ID__c
+      - key: SALESFORCE_LEAD_SOURCE
+        value: Web
+      - key: SALESFORCE_LEAD_STATUS
+        value: New
+
 # ── PostgreSQL ────────────────────────────────────────────────────────────────
 databases:
   - name: roomconnect-db
