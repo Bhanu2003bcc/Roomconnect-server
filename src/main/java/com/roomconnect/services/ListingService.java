@@ -34,6 +34,7 @@ public class ListingService {
                 .description(req.getDescription())
                 .rentAmount(req.getRentAmount())
                 .depositAmount(req.getDepositAmount())
+                .noticePeriodDays(req.getNoticePeriodDays())
                 .bathroomType(req.getBathroomType())
                 .furnishing(req.getFurnishing())
                 .genderPreference(req.getGenderPreference() != null ? req.getGenderPreference() : GenderPreference.any)
@@ -63,6 +64,7 @@ public class ListingService {
         listing.setDescription(req.getDescription());
         listing.setRentAmount(req.getRentAmount());
         listing.setDepositAmount(req.getDepositAmount());
+        listing.setNoticePeriodDays(req.getNoticePeriodDays());
         listing.setBathroomType(req.getBathroomType());
         listing.setFurnishing(req.getFurnishing());
         listing.setGenderPreference(req.getGenderPreference() != null ? req.getGenderPreference() : GenderPreference.any);

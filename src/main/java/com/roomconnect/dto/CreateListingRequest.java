@@ -1,6 +1,7 @@
 package com.roomconnect.dto;
 
 import com.roomconnect.models.*;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -28,6 +29,9 @@ public class CreateListingRequest {
     private BigDecimal rentAmount;
 
     private BigDecimal depositAmount;
+
+    @Min(value = 0, message = "Notice period cannot be negative")
+    private Integer noticePeriodDays;
 
     private BathroomType bathroomType;
 

@@ -45,6 +45,9 @@ public class Listing {
     @Column(name = "deposit_amount", precision = 10, scale = 2)
     private BigDecimal depositAmount;
 
+    @Column(name = "notice_period_days")
+    private Integer noticePeriodDays;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "bathroom_type", length = 20)
     private BathroomType bathroomType;

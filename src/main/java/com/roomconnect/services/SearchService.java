@@ -134,6 +134,8 @@ public class SearchService {
         if (rent instanceof BigDecimal bd) r.setRentAmount(bd);
         Object deposit = row.get("deposit_amount");
         if (deposit instanceof BigDecimal bd) r.setDepositAmount(bd);
+        Object noticePeriod = row.get("notice_period_days");
+        if (noticePeriod instanceof Number n) r.setNoticePeriodDays(n.intValue());
         r.setWifi(Boolean.TRUE.equals(row.get("wifi")));
         r.setParking(Boolean.TRUE.equals(row.get("parking")));
         r.setLaundry(Boolean.TRUE.equals(row.get("laundry")));

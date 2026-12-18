@@ -22,6 +22,7 @@ public class ListingResponse {
     private String description;
     private BigDecimal rentAmount;
     private BigDecimal depositAmount;
+    private Integer noticePeriodDays;
     private BathroomType bathroomType;
     private String furnishing;
     private GenderPreference genderPreference;

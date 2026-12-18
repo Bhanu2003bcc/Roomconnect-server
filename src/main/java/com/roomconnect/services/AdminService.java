@@ -255,6 +255,7 @@ public class AdminService {
         r.setDescription(l.getDescription());
         r.setRentAmount(l.getRentAmount());
         r.setDepositAmount(l.getDepositAmount());
+        r.setNoticePeriodDays(l.getNoticePeriodDays());
         r.setBathroomType(l.getBathroomType());
         r.setFurnishing(l.getFurnishing());
         r.setGenderPreference(l.getGenderPreference());
