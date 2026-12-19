@@ -721,9 +721,9 @@ Property owners can generate grounded property descriptions and bullet highlight
 ### Environment Variables (Disabled by Default)
 ```bash
 export AI_ENABLED=false
-export AI_API_URL=https://api.openai.com/v1/chat/completions   # Or any OpenAI-compatible endpoint
-export AI_API_KEY=<your-llm-api-key>
-export AI_MODEL=gpt-4o-mini
+export AI_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+export AI_API_KEY=<your-gemini-or-openai-api-key>
+export AI_MODEL=gemini-2.5-flash
 export AI_RATE_LIMIT_PER_HOUR=20
 export AI_MAX_OUTPUT_LENGTH=1200
 ```

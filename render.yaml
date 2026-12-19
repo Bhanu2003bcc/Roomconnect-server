@@ -77,11 +77,11 @@ services:
       - key: AI_ENABLED
         value: "false"
       - key: AI_API_URL
-        value: https://api.openai.com/v1/chat/completions
+        value: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
       - key: AI_API_KEY
         sync: false
       - key: AI_MODEL
-        value: gpt-4o-mini
+        value: gemini-2.5-flash
 
 # ── PostgreSQL ────────────────────────────────────────────────────────────────
 databases:
