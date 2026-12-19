@@ -9,6 +9,7 @@ import com.roomconnect.repositories.UserRepository;
 import com.roomconnect.dto.ListingResponse;
 import com.roomconnect.models.AuditLog;
 import com.roomconnect.models.Listing;
+import com.roomconnect.models.ListingMedia;
 import com.roomconnect.models.ListingStatus;
 import com.roomconnect.repositories.ListingRepository;
 import com.roomconnect.repositories.MessageRepository;
