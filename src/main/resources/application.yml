@@ -32,3 +32,13 @@ salesforce:
   lead-status: ${SALESFORCE_LEAD_STATUS:New}
   connect-timeout: ${SALESFORCE_CONNECT_TIMEOUT:5s}
   read-timeout: ${SALESFORCE_READ_TIMEOUT:10s}
+
+ai:
+  enabled: ${AI_ENABLED:false}
+  api-url: ${AI_API_URL:https://api.openai.com/v1/chat/completions}
+  api-key: ${AI_API_KEY:}
+  model: ${AI_MODEL:gpt-4o-mini}
+  connect-timeout: ${AI_CONNECT_TIMEOUT:5s}
+  read-timeout: ${AI_READ_TIMEOUT:15s}
+  rate-limit-per-hour: ${AI_RATE_LIMIT_PER_HOUR:20}
+  max-output-length: ${AI_MAX_OUTPUT_LENGTH:1200}

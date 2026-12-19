@@ -53,3 +53,11 @@ salesforce:
   external-id-field: ${SALESFORCE_EXTERNAL_ID_FIELD:RoomConnect_User_ID__c}
   lead-source: ${SALESFORCE_LEAD_SOURCE:Web}
   lead-status: ${SALESFORCE_LEAD_STATUS:New}
+
+ai:
+  enabled: ${AI_ENABLED:false}
+  api-url: ${AI_API_URL:https://api.openai.com/v1/chat/completions}
+  api-key: ${AI_API_KEY:}
+  model: ${AI_MODEL:gpt-4o-mini}
+  rate-limit-per-hour: ${AI_RATE_LIMIT_PER_HOUR:20}
+  max-output-length: ${AI_MAX_OUTPUT_LENGTH:1200}

@@ -34,8 +34,8 @@ public class SearchService {
     @Transactional(readOnly = true)
     public SearchResult search(SearchRequest req) {
         List<Object> params = new ArrayList<>();
-        StringBuilder sql = new StringBuilder("""
-                SELECT l.* FROM listings l
+        StringBuilder whereClause = new StringBuilder("""
+                FROM listings l
                 WHERE l.status = 'available'
                   AND ST_DWithin(
                         l.geo,
@@ -48,53 +48,68 @@ public class SearchService {
         params.add(req.getRadiusMeters());
 
         if (req.getCategory() != null) {
-            sql.append(" AND l.category = ?");
+            whereClause.append(" AND l.category = ?");
             params.add(req.getCategory().getValue());
         }
         if (req.getGenderPreference() != null && req.getGenderPreference() != GenderPreference.any) {
-            sql.append(" AND l.gender_preference IN ('any', ?)");
+            whereClause.append(" AND l.gender_preference IN ('any', ?)");
             params.add(req.getGenderPreference().name());
         }
         if (req.getMinRent() != null) {
-            sql.append(" AND l.rent_amount >= ?");
+            whereClause.append(" AND l.rent_amount >= ?");
             params.add(req.getMinRent());
         }
         if (req.getMaxRent() != null) {
-            sql.append(" AND l.rent_amount <= ?");
+            whereClause.append(" AND l.rent_amount <= ?");
             params.add(req.getMaxRent());
         }
-        if (Boolean.TRUE.equals(req.getWifi()))         { sql.append(" AND l.wifi = true"); }
-        if (Boolean.TRUE.equals(req.getParking()))      { sql.append(" AND l.parking = true"); }
-        if (Boolean.TRUE.equals(req.getLaundry()))      { sql.append(" AND l.laundry = true"); }
-        if (Boolean.TRUE.equals(req.getFoodIncluded())) { sql.append(" AND l.food_included = true"); }
+        if (Boolean.TRUE.equals(req.getWifi()))         { whereClause.append(" AND l.wifi = true"); }
+        if (Boolean.TRUE.equals(req.getParking()))      { whereClause.append(" AND l.parking = true"); }
+        if (Boolean.TRUE.equals(req.getLaundry()))      { whereClause.append(" AND l.laundry = true"); }
+        if (Boolean.TRUE.equals(req.getFoodIncluded())) { whereClause.append(" AND l.food_included = true"); }
         if (req.getAc() != null) {
-            sql.append(" AND l.ac = ?");
+            whereClause.append(" AND l.ac = ?");
             params.add(req.getAc().getValue());
         }
         if (req.getBathroomType() != null) {
-            sql.append(" AND l.bathroom_type = ?");
+            whereClause.append(" AND l.bathroom_type = ?");
             params.add(req.getBathroomType().name());
         }
 
-        // Count query (query #1)
-        String countSql = "SELECT COUNT(*) FROM (" + sql + ") sub";
-        Long total = jdbcTemplate.queryForObject(countSql, Long.class, params.toArray());
-
-        // Paginated results ordered by distance (query #2)
-        sql.append("""
-                 ORDER BY ST_Distance(l.geo, ST_SetSRID(ST_MakePoint(?, ?)::geography, 4326)) ASC
+        // Single query: explicit column projection (excludes heavy geo & search_vector)
+        // + COUNT(*) OVER() for total count + GIST KNN (<->) ordering.
+        String selectSql = """
+                SELECT l.id, l.owner_id, l.city_id, l.category, l.title, l.description,
+                       l.rent_amount, l.deposit_amount, l.notice_period_days,
+                       l.bathroom_type, l.furnishing, l.gender_preference,
+                       l.food_included, l.food_type, l.curfew_time, l.ac,
+                       l.wifi, l.parking, l.laundry, l.address_text,
+                       l.latitude, l.longitude, l.status, l.available_from_date,
+                       l.created_at, l.updated_at,
+                       COUNT(*) OVER() AS total_count
+                """ + whereClause + """
+                 ORDER BY l.geo <-> ST_SetSRID(ST_MakePoint(?, ?)::geography, 4326) ASC
                  LIMIT ? OFFSET ?
-                """);
-        params.add(req.getLng());
-        params.add(req.getLat());
-        params.add(req.getSize());
-        params.add((long) req.getPage() * req.getSize());
+                """;
+        List<Object> queryParams = new ArrayList<>(params);
+        queryParams.add(req.getLng());
+        queryParams.add(req.getLat());
+        queryParams.add(req.getSize());
+        queryParams.add((long) req.getPage() * req.getSize());
 
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql.toString(), params.toArray());
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(selectSql, queryParams.toArray());
 
         if (rows.isEmpty()) {
-            return new SearchResult(List.of(), total != null ? total : 0L, req.getPage(), req.getSize());
+            long total = 0L;
+            if (req.getPage() > 0) {
+                Long count = jdbcTemplate.queryForObject("SELECT COUNT(*) " + whereClause, Long.class, params.toArray());
+                total = count != null ? count : 0L;
+            }
+            return new SearchResult(List.of(), total, req.getPage(), req.getSize());
         }
+
+        Object totalObj = rows.get(0).get("total_count");
+        long total = totalObj instanceof Number n ? n.longValue() : rows.size();
 
         // ── N+1 fix: batch-load cover media for entire page in one query (query #3) ──
         List<UUID> listingIds = rows.stream()
@@ -110,7 +125,7 @@ public class SearchService {
                 .map(row -> mapRow(row, coverMediaMap))
                 .collect(Collectors.toList());
 
-        return new SearchResult(results, total != null ? total : 0L, req.getPage(), req.getSize());
+        return new SearchResult(results, total, req.getPage(), req.getSize());
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

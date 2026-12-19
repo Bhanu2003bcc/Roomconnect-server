@@ -242,10 +242,17 @@ public class AdminService {
     @Transactional(readOnly = true)
     public List<ListingResponse> getAllListings() {
         List<Listing> listings = listingRepository.findAll();
-        return listings.stream().map(this::toResponseWithMedia).toList();
+        if (listings.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> listingIds = listings.stream().map(Listing::getId).toList();
+        Map<UUID, List<ListingMedia>> mediaByListing = mediaService.getAllListingMediaBatch(listingIds);
+        return listings.stream()
+                .map(l -> toResponseWithMedia(l, mediaByListing.getOrDefault(l.getId(), List.of())))
+                .toList();
     }
 
-    private ListingResponse toResponseWithMedia(Listing l) {
+    private ListingResponse toResponseWithMedia(Listing l, List<ListingMedia> mediaList) {
         ListingResponse r = new ListingResponse();
         r.setId(l.getId());
         r.setOwnerId(l.getOwnerId());
@@ -275,7 +282,7 @@ public class AdminService {
         r.setUpdatedAt(l.getUpdatedAt());
 
         try {
-            List<ListingResponse.MediaItem> mediaItems = mediaService.getListingMedia(l.getId())
+            List<ListingResponse.MediaItem> mediaItems = mediaList
                     .stream()
                     .map(m -> {
                         ListingResponse.MediaItem item = new ListingResponse.MediaItem();

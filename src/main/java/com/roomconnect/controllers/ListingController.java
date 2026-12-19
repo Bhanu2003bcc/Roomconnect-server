@@ -1,9 +1,12 @@
 package com.roomconnect.controllers;
 
 import com.roomconnect.dto.CreateListingRequest;
+import com.roomconnect.dto.GenerateListingDescriptionRequest;
+import com.roomconnect.dto.GenerateListingDescriptionResponse;
 import com.roomconnect.dto.ListingResponse;
 import com.roomconnect.models.Listing;
 import com.roomconnect.models.ListingStatus;
+import com.roomconnect.services.AiListingDescriptionService;
 import com.roomconnect.services.ListingService;
 import com.roomconnect.services.MediaService;
 import com.roomconnect.shared.config.JwtUtil;
@@ -28,7 +31,17 @@ public class ListingController {
 
     private final ListingService listingService;
     private final MediaService mediaService;
+    private final AiListingDescriptionService aiListingDescriptionService;
     private final JwtUtil jwtUtil;
+
+    /** POST /api/listings/ai-description — owner only, rate-limited & guardrail-checked */
+    @PostMapping("/ai-description")
+    @PreAuthorize("hasRole('owner')")
+    public ResponseEntity<GenerateListingDescriptionResponse> generateDescription(
+            @AuthenticationPrincipal UUID ownerId,
+            @Valid @RequestBody GenerateListingDescriptionRequest req) {
+        return ResponseEntity.ok(aiListingDescriptionService.generateDescription(ownerId, req));
+    }
 
     /** POST /api/listings — owner only */
     @PostMapping
@@ -87,7 +100,10 @@ public class ListingController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         Page<Listing> listings = listingService.getOwnerListings(ownerId, page, size);
-        return ResponseEntity.ok(listings.map(this::toResponseWithMedia));
+        List<UUID> listingIds = listings.getContent().stream().map(Listing::getId).toList();
+        var mediaByListing = mediaService.getAllListingMediaBatch(listingIds);
+        return ResponseEntity.ok(listings.map(l -> toResponseWithMediaList(
+                l, mediaByListing.getOrDefault(l.getId(), List.of()))));
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
@@ -124,8 +140,12 @@ public class ListingController {
     }
 
     private ListingResponse toResponseWithMedia(Listing l) {
+        return toResponseWithMediaList(l, mediaService.getListingMedia(l.getId()));
+    }
+
+    private ListingResponse toResponseWithMediaList(Listing l, List<com.roomconnect.models.ListingMedia> mediaList) {
         ListingResponse r = toResponse(l);
-        List<ListingResponse.MediaItem> mediaItems = mediaService.getListingMedia(l.getId())
+        List<ListingResponse.MediaItem> mediaItems = mediaList
                 .stream()
                 .map(m -> {
                     ListingResponse.MediaItem item = new ListingResponse.MediaItem();

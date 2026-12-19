@@ -63,8 +63,15 @@ public class SiteVisitController {
     }
 
     private List<TourResponse> enrichTours(List<SiteVisit> visits) {
+        if (visits.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> listingIds = visits.stream().map(SiteVisit::getListingId).distinct().toList();
+        java.util.Map<UUID, Listing> listingsById = listingRepository.findAllById(listingIds).stream()
+                .collect(Collectors.toMap(Listing::getId, l -> l));
+
         return visits.stream().map(v -> {
-            Listing listing = listingRepository.findById(v.getListingId()).orElse(null);
+            Listing listing = listingsById.get(v.getListingId());
             TourResponse r = new TourResponse();
             r.setId(v.getId());
             r.setListingId(v.getListingId());

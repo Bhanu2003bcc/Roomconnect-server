@@ -73,6 +73,16 @@ services:
       - key: SALESFORCE_LEAD_STATUS
         value: New
 
+      # ── AI Listing Description Generator (disabled by default) ────────────
+      - key: AI_ENABLED
+        value: "false"
+      - key: AI_API_URL
+        value: https://api.openai.com/v1/chat/completions
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gpt-4o-mini
+
 # ── PostgreSQL ────────────────────────────────────────────────────────────────
 databases:
   - name: roomconnect-db

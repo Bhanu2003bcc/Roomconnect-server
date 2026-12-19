@@ -22,6 +22,14 @@ public class RestClientConfig {
         );
     }
 
+    @Bean(name = "aiRestClient")
+    public RestClient aiRestClient(AiProperties aiProperties) {
+        return buildRestClient(
+                aiProperties.getConnectTimeout(),
+                aiProperties.getReadTimeout()
+        );
+    }
+
     private RestClient buildRestClient(Duration connectTimeout, Duration readTimeout) {
         var httpClient = java.net.http.HttpClient.newBuilder()
                 .connectTimeout(connectTimeout)

@@ -704,3 +704,26 @@ export SALESFORCE_LEAD_STATUS=New
 ```
 
 For complete Salesforce setup instructions (External Client App, `RoomConnect_User_ID__c` custom field, permissions, field mapping, and troubleshooting), see [docs/salesforce-integration.md](docs/salesforce-integration.md).
+
+---
+
+## ✨ AI Listing Description & Highlights Generator (Optional)
+
+Property owners can generate grounded property descriptions and bullet highlights from their listing attributes via `POST /api/listings/ai-description` (and the **"✨ Generate with AI"** button in the Owner Dashboard).
+
+### Security, Isolation & Guardrails
+- **Owner-Only & Ownership Verified**: Protected by `@PreAuthorize("hasRole('owner')")`; if `listingId` is supplied, ownership is verified (`listing.ownerId == currentUserId`) so users cannot access or use another owner's data.
+- **No PII / Allowlisted Context**: Only non-sensitive property attributes (category, rent, deposit, notice period, amenities, address) are sent to the LLM—never user phones, emails, tokens, or IDs.
+- **Input & Output Guardrails (`AiGuardrailService`)**: Blocks prompt-injection patterns and external URLs/emails on input; strips HTML tags and redacts any leaked phone numbers, emails, or URLs from output.
+- **Per-Owner Rate Limiting (`AiRateLimiterService`)**: Uses Bucket4j token buckets (`AI_RATE_LIMIT_PER_HOUR`, default `20/hr` per owner) to prevent abuse.
+- **Audit Logging**: Logs structured operational events (`AI_DESCRIPTION_GENERATED`, `AI_RATE_LIMIT_EXCEEDED`, `AI_OWNERSHIP_DENIED`, `AI_GUARDRAIL_INPUT_BLOCKED`, `AI_GUARDRAIL_OUTPUT_REDACTED`) without logging API keys or PII.
+
+### Environment Variables (Disabled by Default)
+```bash
+export AI_ENABLED=false
+export AI_API_URL=https://api.openai.com/v1/chat/completions   # Or any OpenAI-compatible endpoint
+export AI_API_KEY=<your-llm-api-key>
+export AI_MODEL=gpt-4o-mini
+export AI_RATE_LIMIT_PER_HOUR=20
+export AI_MAX_OUTPUT_LENGTH=1200
+```

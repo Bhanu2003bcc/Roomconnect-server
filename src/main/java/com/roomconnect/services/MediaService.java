@@ -247,6 +247,25 @@ public class MediaService {
         return coverByListingId;
     }
 
+    /**
+     * Batch-loads all ready media items grouped by listing ID in a single query,
+     * eliminating N+1 queries when rendering paginated listing collections.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<ListingMedia>> getAllListingMediaBatch(List<UUID> listingIds) {
+        if (listingIds == null || listingIds.isEmpty()) {
+            return java.util.Collections.emptyMap();
+        }
+        List<ListingMedia> all = mediaRepository
+                .findByListingIdInAndProcessingStatusOrderBySortOrderAsc(listingIds, "done");
+
+        Map<UUID, List<ListingMedia>> mediaByListingId = new java.util.LinkedHashMap<>();
+        for (ListingMedia m : all) {
+            mediaByListingId.computeIfAbsent(m.getListingId(), k -> new java.util.ArrayList<>()).add(m);
+        }
+        return mediaByListingId;
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private String resolveExtension(String mimeType) {
