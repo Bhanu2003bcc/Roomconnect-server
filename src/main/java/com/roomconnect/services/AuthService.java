@@ -116,10 +116,6 @@ public class AuthService {
 
         otpRequestRepository.save(otpRequest);
 
-        log.info("--------------------------------------------------");
-        log.info("OTP Code for user {} is: {}", user.getPhone(), code);
-        log.info("--------------------------------------------------");
-        
         notificationService.sendSms(
                 user.getPhone(),
                 "Your Room2Live OTP is: " + code + ". Valid for 10 minutes. Do not share this code."

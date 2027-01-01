@@ -162,7 +162,7 @@ class SearchServiceOptimizationTest {
     @Test
     void getAllListingMediaBatch_groupsMediaInSingleQuery() {
         ListingMediaRepository mediaRepo = mock(ListingMediaRepository.class);
-        MediaService realMediaService = new MediaService(mediaRepo, null, null);
+        MediaService realMediaService = new MediaService(mediaRepo, null, null, null);
 
         UUID l1 = UUID.randomUUID();
         UUID l2 = UUID.randomUUID();

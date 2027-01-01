@@ -29,7 +29,7 @@ public class ChatRetentionWorker {
         log.info("Starting 90-day chat retention cleanup for entries older than {}", cutoff);
 
         int deletedMessages = messageRepository.deleteBySentAtBefore(cutoff);
-        int deletedConversations = conversationRepository.deleteByLastMessageAtBeforeOrCreatedAtBefore(cutoff, cutoff);
+        int deletedConversations = conversationRepository.deleteInactiveSince(cutoff);
 
         log.info("Chat retention cleanup finished. Deleted {} messages and {} conversations older than 90 days.",
                 deletedMessages, deletedConversations);

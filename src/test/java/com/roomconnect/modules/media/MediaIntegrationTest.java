@@ -26,6 +26,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -109,5 +110,28 @@ public class MediaIntegrationTest {
 
         var media = mediaRepository.findById(mediaId).orElseThrow();
         assertTrue(media.getProcessingStatus().equals("done"));
+    }
+
+    @Test
+    public void testOtherOwnerCannotTouchListingMedia() throws Exception {
+        User other = userRepository.save(User.builder()
+                .phone("+922222222222")
+                .role(Role.owner)
+                .phoneVerified(true)
+                .build());
+        String otherToken = jwtService.generateAccessToken(other.getId(), other.getPhone(), Role.owner.name());
+        String base = "/api/listings/" + listing.getId() + "/media/";
+
+        mockMvc.perform(post(base + "presign")
+                .header("Authorization", "Bearer " + otherToken)
+                .param("mimeType", "image/png")
+                .param("sizeBytes", "1024"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(base + UUID.randomUUID() + "/confirm")
+                .header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete(base + UUID.randomUUID())
+                .header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isForbidden());
     }
 }

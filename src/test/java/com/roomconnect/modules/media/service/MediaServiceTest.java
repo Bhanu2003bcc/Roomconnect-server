@@ -25,6 +25,9 @@ public class MediaServiceTest {
     private ListingMediaRepository mediaRepository;
 
     @Mock
+    private com.roomconnect.repositories.ListingRepository listingRepository;
+
+    @Mock
     private S3Presigner s3Presigner;
 
     @Mock
