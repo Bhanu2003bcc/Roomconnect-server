@@ -19,9 +19,9 @@ import java.time.Duration;
 public class AiProperties {
 
     private boolean enabled = false;
-    private String apiUrl = "https://api.openai.com/v1/chat/completions";
+    private String apiUrl = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
     private String apiKey;
-    private String model = "gpt-4o-mini";
+    private String model = "gemini-2.5-flash";
     private Duration connectTimeout = Duration.ofSeconds(5);
     private Duration readTimeout = Duration.ofSeconds(15);
     private int rateLimitPerHour = 20;

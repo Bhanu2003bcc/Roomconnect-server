@@ -4,7 +4,7 @@ RoomConnect is a high-performance, spatial-enabled rental accommodation platform
 
 ---
 
-## 🗺️ Architectural Overview
+## Architectural Overview
 
 RoomConnect is built on a 3-tier architecture with separate caching and storage layers for optimal scalability, spatial query speed, and data integrity.
 
@@ -41,7 +41,118 @@ graph TD
 
 ---
 
-## 🗄️ Database Schema Design
+## System Design
+
+This section describes the system as currently implemented. Where it differs from other sections of this README, this section follows the code.
+
+### Goals
+
+* Let visitors find rooms near a location, contact owners and request site visits.
+* Let owners publish and manage listings with photos.
+* Let admins moderate users and listings, with an audit trail.
+* Run cheaply: one application instance and one PostgreSQL database.
+
+### Deployment View
+
+```mermaid
+graph LR
+    Browser[Browser: Angular SPA]
+    Vercel[Vercel: static hosting]
+
+    subgraph Render
+        API[Spring Boot API<br/>Java 21, single instance]
+        DB[(PostgreSQL 16 + PostGIS)]
+    end
+
+    Redis[(Redis<br/>health check only)]
+    R2[(Cloudflare R2)]
+    SMS[SMS Gateway<br/>sms-gate.app]
+    SF[Salesforce CRM<br/>optional]
+    LLM[LLM API<br/>optional]
+
+    Vercel -->|serves app| Browser
+    Browser -->|REST over HTTPS| API
+    Browser <-->|STOMP over WSS /ws| API
+    Browser -->|presigned PUT / GET| R2
+    API --> DB
+    API --> Redis
+    API -->|presign, delete| R2
+    API --> SMS
+    API --> SF
+    API --> LLM
+```
+
+The backend is a modular monolith layered as controllers, services and repositories. CI runs `mvnw package` on `main` and then calls a Render deploy hook.
+
+### Main Data Flows
+
+| Flow | Path | Notes |
+| :--- | :--- | :--- |
+| Login | `POST /api/auth/otp/send`, then `/otp/verify` | 6-digit OTP, BCrypt hash stored in `otp_requests` (PostgreSQL), valid 10 minutes, single use. |
+| Request authentication | `JwtAuthFilter` | Stateless HMAC-signed JWT. Access token 15 minutes, refresh token 7 days. |
+| Search | `GET /api/search` | `ST_DWithin` on a GiST index, filters, nearest-first ordering. Cover photos are batch-loaded to avoid N+1 queries. |
+| Photo upload | presign, `PUT` to R2, confirm | File bytes bypass the API. Maximum 10 images per listing. The thumbnail is currently the original file. |
+| Chat | STOMP `/app/chat/send` | Message is saved, then published to `/topic/conversation/{id}` and `/topic/notifications/{userId}`. |
+| Site visit | `POST /api/tours` | Saved in PostgreSQL. If Salesforce is enabled, a JobRunr job syncs the lead after commit. |
+| AI description | `POST /api/listings/ai-description` | Owner only, rate limited per owner, input and output guardrails. |
+
+### Site Visit and CRM Sync
+
+```mermaid
+sequenceDiagram
+    participant V as Visitor
+    participant A as API
+    participant D as PostgreSQL
+    participant J as JobRunr worker
+    participant S as Salesforce
+
+    V->>A: POST /api/tours
+    A->>D: Insert site visit
+    D-->>A: Commit
+    A->>J: Enqueue job (id = tour id)
+    A-->>V: Visit created
+    J->>S: Upsert Lead by external ID
+    Note over J,S: Transient errors retry up to 5 times. Permanent errors are logged and dropped.
+```
+
+### Background Work
+
+| Task | Mechanism | Schedule |
+| :--- | :--- | :--- |
+| Activate `available_from` listings | Spring `@Scheduled` | Daily 06:00 (server time zone) |
+| Match saved searches | Spring `@Scheduled` | Hourly |
+| Delete chat data older than 90 days | Spring `@Scheduled` | Daily 03:00 (server time zone) |
+| Salesforce lead sync | JobRunr | On site visit creation |
+| SMS and email dispatch | `@Async` thread pool | On demand |
+
+### Design Decisions and Trade-offs
+
+| Decision | Benefit | Cost |
+| :--- | :--- | :--- |
+| Monolith | Simple to build and deploy | Modules scale together |
+| PostGIS for search | No separate search service | Search load shares the primary database |
+| Presigned uploads | API does not proxy file bytes | Server does not validate the uploaded content |
+| In-memory STOMP broker | No extra infrastructure | Chat works only with a single instance |
+| In-memory rate limits and stats cache | No network round trip | Reset on restart, not shared between instances |
+| Stateless JWT | No session store | Tokens cannot be revoked before expiry |
+
+### Scaling Path
+
+1. Move STOMP to an external broker relay, and rate limits and caches to Redis.
+2. Ensure scheduled tasks run on only one instance, for example by moving them to JobRunr recurring jobs.
+3. Add a database read replica for search traffic.
+4. Serve media through a CDN and generate real thumbnails in a background job.
+
+### Current Limitations
+
+* Email delivery is a stub: messages are logged, not sent.
+* Site visit SMS alerts use placeholder recipients instead of real phone numbers.
+* Refresh tokens are issued, but there is no refresh endpoint.
+* Redis is not used for OTPs or caching.
+
+---
+
+## Database Schema Design
 
 The application's relational data model is managed via Flyway migrations. Below is the Entity-Relationship layout:
 
@@ -79,7 +190,7 @@ erDiagram
 
 ---
 
-## 🔐 Compliance & Security
+## Compliance & Security
 
 ### Digital Personal Data Protection (DPDP) Compliance
 * During registration, users must check and agree to terms. The backend requires `consent: true` in the registration request.
@@ -132,7 +243,7 @@ Client                      Server                     Cloudflare R2            
 
 ---
 
-## 📖 API Documentation & Payload Reference
+## API Documentation & Payload Reference
 
 The standard error payload returned for error codes is:
 ```json
@@ -397,7 +508,7 @@ Lists all properties owned by the authenticated caller.
 
 ---
 
-### 🖼️ Media Module
+### Media Module
 Endpoints implemented in [MediaController.java](file:///home/lol/roomconnect-server/src/main/java/com/roomconnect/modules/media/controller/MediaController.java).
 
 #### `POST /api/listings/{listingId}/media/presign?mimeType=image/jpeg&sizeBytes=1048576`
@@ -464,7 +575,7 @@ Queries listings based on spatial location, search radius, and filters.
 
 ---
 
-### 💬 Chat Module
+### Chat Module
 Endpoints implemented in [ChatController.java](file:///home/lol/roomconnect-server/src/main/java/com/roomconnect/modules/chat/controller/ChatController.java) and [ChatWebSocketController.java](file:///home/lol/roomconnect-server/src/main/java/com/roomconnect/modules/chat/controller/ChatWebSocketController.java).
 
 #### `GET /api/chat/conversations`
@@ -528,7 +639,7 @@ Sends a message using the STOMP/WebSocket protocol.
 
 ---
 
-### 📅 Site Visit (Tours) Module
+### Site Visit (Tours) Module
 Endpoints implemented in [SiteVisitController.java](file:///home/lol/roomconnect-server/src/main/java/com/roomconnect/modules/tours/controller/SiteVisitController.java).
 
 #### `POST /api/tours`
@@ -721,9 +832,9 @@ Property owners can generate grounded property descriptions and bullet highlight
 ### Environment Variables (Disabled by Default)
 ```bash
 export AI_ENABLED=false
-export AI_API_URL=https://api.openai.com/v1/chat/completions   # Or any OpenAI-compatible endpoint
-export AI_API_KEY=<your-llm-api-key>
-export AI_MODEL=gpt-4o-mini
+export AI_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+export AI_API_KEY=<your-gemini-or-openai-api-key>
+export AI_MODEL=gemini-2.5-flash
 export AI_RATE_LIMIT_PER_HOUR=20
 export AI_MAX_OUTPUT_LENGTH=1200
 ```

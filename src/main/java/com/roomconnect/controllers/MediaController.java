@@ -46,8 +46,9 @@ public class MediaController {
     @PreAuthorize("hasRole('owner')")
     public ResponseEntity<Map<String, String>> confirm(
             @PathVariable UUID listingId,
-            @PathVariable UUID mediaId) {
-        mediaService.confirmUpload(mediaId, listingId);
+            @PathVariable UUID mediaId,
+            @AuthenticationPrincipal UUID ownerId) {
+        mediaService.confirmUpload(mediaId, listingId, ownerId);
         return ResponseEntity.ok(Map.of("message", "Upload confirmed, thumbnail queued"));
     }
 
@@ -58,8 +59,9 @@ public class MediaController {
     @PreAuthorize("hasRole('owner')")
     public ResponseEntity<Void> delete(
             @PathVariable UUID listingId,
-            @PathVariable UUID mediaId) {
-        mediaService.deleteMedia(mediaId, listingId);
+            @PathVariable UUID mediaId,
+            @AuthenticationPrincipal UUID ownerId) {
+        mediaService.deleteMedia(mediaId, listingId, ownerId);
         return ResponseEntity.noContent().build();
     }
 }

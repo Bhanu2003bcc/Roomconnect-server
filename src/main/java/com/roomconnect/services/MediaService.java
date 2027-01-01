@@ -1,7 +1,9 @@
 package com.roomconnect.services;
 
+import com.roomconnect.models.Listing;
 import com.roomconnect.models.ListingMedia;
 import com.roomconnect.repositories.ListingMediaRepository;
+import com.roomconnect.repositories.ListingRepository;
 import com.roomconnect.shared.exception.AppException;
 import com.roomconnect.shared.exception.ForbiddenException;
 import com.roomconnect.shared.exception.ResourceNotFoundException;
@@ -40,6 +42,7 @@ import java.util.concurrent.CompletableFuture;
 public class MediaService {
 
     private final ListingMediaRepository mediaRepository;
+    private final ListingRepository listingRepository;
     private final S3Presigner s3Presigner;
     private final S3Client s3Client;
 
@@ -149,6 +152,8 @@ public class MediaService {
             throw new AppException("Storage bucket configuration (cloudflare.r2.bucket-name) is missing on the server.", HttpStatus.SERVICE_UNAVAILABLE);
         }
 
+        assertOwnsListing(listingId, requesterId);
+
         int count = mediaRepository.countByListingId(listingId);
         if (count >= MAX_IMAGES_PER_LISTING) {
             throw new ForbiddenException("Maximum " + MAX_IMAGES_PER_LISTING + " images per listing");
@@ -191,7 +196,8 @@ public class MediaService {
      * Marks the media as done and sets the thumbnail key.
      */
     @Transactional
-    public void confirmUpload(UUID mediaId, UUID listingId) {
+    public void confirmUpload(UUID mediaId, UUID listingId, UUID requesterId) {
+        assertOwnsListing(listingId, requesterId);
         ListingMedia media = mediaRepository.findById(mediaId)
                 .filter(m -> m.getListingId().equals(listingId))
                 .orElseThrow(() -> new ResourceNotFoundException("Media not found: " + mediaId));
@@ -204,7 +210,8 @@ public class MediaService {
     }
 
     @Transactional
-    public void deleteMedia(UUID mediaId, UUID listingId) {
+    public void deleteMedia(UUID mediaId, UUID listingId, UUID requesterId) {
+        assertOwnsListing(listingId, requesterId);
         ListingMedia media = mediaRepository.findById(mediaId)
                 .filter(m -> m.getListingId().equals(listingId))
                 .orElseThrow(() -> new ResourceNotFoundException("Media not found: " + mediaId));
@@ -267,6 +274,14 @@ public class MediaService {
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    private void assertOwnsListing(UUID listingId, UUID requesterId) {
+        Listing listing = listingRepository.findById(listingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Listing not found: " + listingId));
+        if (!listing.getOwnerId().equals(requesterId)) {
+            throw new ForbiddenException("You do not own this listing");
+        }
+    }
 
     private String resolveExtension(String mimeType) {
         return switch (mimeType) {

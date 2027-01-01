@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -29,16 +31,22 @@ public class NotificationService {
     private String resendApiKey;
 
     private final RestClient restClient;
+    private final Environment environment;
 
-    public NotificationService(RestClient restClient) {
+    public NotificationService(RestClient restClient, Environment environment) {
         this.restClient = restClient;
+        this.environment = environment;
     }
 
     @Async("taskExecutor")
     public void sendSms(String phone, String message) {
-        log.info("[SMS NOTIFICATION] Send to: {}, Msg: {}", phone, message);
+        log.info("[SMS NOTIFICATION] Send to: {}", phone);
         if (isMock(smsUsername) || isMock(smsPassword)) {
             log.info("[SMS MOCK] SMS Gateway keys not configured. SMS not sent via network.");
+            // Message bodies can carry OTP codes, so they are only printed outside production.
+            if (!environment.acceptsProfiles(Profiles.of("prod"))) {
+                log.info("[SMS MOCK] Msg: {}", message);
+            }
             return;
         }
         try {
@@ -66,7 +74,7 @@ public class NotificationService {
 
     @Async("taskExecutor")
     public void sendEmail(String email, String subject, String body) {
-        log.info("[EMAIL NOTIFICATION] Send to: {}, Subject: {}, Body: {}", email, subject, body);
+        log.info("[EMAIL NOTIFICATION] Send to: {}, Subject: {}", email, subject);
         if (isMock(resendApiKey)) {
             log.info("[EMAIL MOCK] Resend API key not configured. Email not sent via network.");
             return;
